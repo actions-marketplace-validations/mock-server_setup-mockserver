@@ -1,0 +1,28 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start MockServer (this action)
+        id: ms
+        uses: ./
+        with:
+          version: latest
+
+      - name: Create an expectation and call it
+        run: |
+          set -euo pipefail
+          curl -sf -X PUT "${{ steps.ms.outputs.url }}/mockserver/expectation" \
+            -H 'Content-Type: application/json' \
+            -d '{"httpRequest":{"method":"GET","path":"/hello"},"httpResponse":{"statusCode":200,"body":"Hello World"}}'
+          got="$(curl -s "${{ steps.ms.outputs.url }}/hello")"
+          echo "response: $got"
+          test "$got" = "Hello World"
